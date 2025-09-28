@@ -1,0 +1,13 @@
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+main { min-height: 70vh; }
+
+.navbar .nav-link.active { font-weight: 700; text-decoration: underline; }
+
+section .row { margin-left: 0; margin-right: 0; }
+@media (min-width: 768px) {
+  .row > [class*="col-"] { display: flex; align-items: center; }
+}
+
+img.rounded { border-radius: 12px; }
+
+  
