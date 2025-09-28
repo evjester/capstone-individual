@@ -8,4 +8,5 @@ function checkDiscount() {
     : "⏳ No discount at the moment. Try again next minute! (Even minute)";
 
   alert(msg);
+  
 }
