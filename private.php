@@ -3,45 +3,104 @@ require_once __DIR__ . '/includes/connect.php';
 if (session_status() === PHP_SESSION_NONE) session_start();
 
 $errors = [];
-$validated_notice = null;
+$success = null;
+if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 $name  = '';
 $price = '';
 $desc  = '';
 $attrs = [];
 
+function clean_string($s) {
+  $s = trim($s);
+  $s = preg_replace('/[^\P{C}\t\n\r]/u', '', $s);
+  $s = strip_tags($s);
+  $s = preg_replace('/\s{2,}/', ' ', $s);
+  return $s;
+}
 function valid_money($val) {
   return preg_match('/^\d{1,6}(\.\d{1,2})?$/', $val);
 }
 
 if (isset($_POST['submit'])) {
-  $name  = isset($_POST['dish_name']) ? trim($_POST['dish_name']) : '';
-  $price = isset($_POST['dish_price']) ? trim($_POST['dish_price']) : '';
-  $desc  = isset($_POST['dish_description']) ? trim($_POST['dish_description']) : '';
+  if (!isset($_POST['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) $errors[] = "Invalid form submission. Please refresh and try again.";
+  $raw_name  = $_POST['dish_name'] ?? '';
+  $raw_price = $_POST['dish_price'] ?? '';
+  $raw_desc  = $_POST['dish_description'] ?? '';
   $raw_attrs = $_POST['attributes'] ?? [];
 
-  if ($name === '') $errors[] = "Dish name is required.";
-  if ($price === '') $errors[] = "Price is required.";
-  if ($desc === '') $errors[] = "Description is required.";
-  if ($name !== '' && mb_strlen($name) > 100) $errors[] = "Dish name must be ≤ 100 characters.";
-  if ($desc !== '' && mb_strlen($desc) > 1000) $errors[] = "Description must be ≤ 1000 characters.";
-  if ($price !== '' && !valid_money($price)) $errors[] = "Price must be a valid number with up to 2 decimals.";
-  if ($price !== '' && (float)$price < 0) $errors[] = "Price cannot be negative.";
+  $name_chk  = trim($raw_name);
+  $price_chk = trim($raw_price);
+  $desc_chk  = trim($raw_desc);
+
+  if ($name_chk === '') $errors[] = "Dish name is required.";
+  if ($desc_chk === '') $errors[] = "Description is required.";
+  if ($price_chk === '') $errors[] = "Price is required.";
+  if ($name_chk !== '' && mb_strlen($name_chk) > 100) $errors[] = "Dish name must be ≤ 100 characters.";
+  if ($desc_chk !== '' && mb_strlen($desc_chk) > 1000) $errors[] = "Description must be ≤ 1000 characters.";
+  if ($price_chk !== '' && !valid_money($price_chk)) $errors[] = "Price must be a valid number with up to 2 decimals.";
+  if ($price_chk !== '' && (float)$price_chk < 0) $errors[] = "Price cannot be negative.";
 
   $attrs = [];
   if (is_array($raw_attrs)) {
-    foreach ($raw_attrs as $a) {
-      if (ctype_digit(strval($a))) $attrs[] = (int)$a;
-    }
+    foreach ($raw_attrs as $a) if (ctype_digit(strval($a))) $attrs[] = (int)$a;
   }
 
-  if (!$errors) $validated_notice = "Validation successful. Next commit will clean and insert into the database.";
+  if (!$errors) {
+    $name  = clean_string($raw_name);
+    $desc  = clean_string($raw_desc);
+    $price = trim($raw_price);
+    $verified_attrs = [];
+    if (!empty($attrs)) {
+      $in = implode(',', array_fill(0, count($attrs), '?'));
+      $types = str_repeat('i', count($attrs));
+      $stmt = $conn->prepare("SELECT id FROM attributes WHERE id IN ($in)");
+      $stmt->bind_param($types, ...$attrs);
+      $stmt->execute();
+      $res = $stmt->get_result();
+      while ($r = $res->fetch_assoc()) $verified_attrs[] = (int)$r['id'];
+      $stmt->close();
+    }
+    $attrs = $verified_attrs;
+
+    $conn->begin_transaction();
+    try {
+      $stmt = $conn->prepare("INSERT INTO dishes (name, price, description) VALUES (?, ?, ?)");
+      $price_f = (float)$price;
+      $stmt->bind_param("sds", $name, $price_f, $desc);
+      $stmt->execute();
+      $dish_id = $stmt->insert_id;
+      $stmt->close();
+
+      if (!empty($attrs)) {
+        $stmt2 = $conn->prepare("INSERT INTO dish_attributes (dish_id, attribute_id) VALUES (?, ?)");
+        foreach ($attrs as $aid) {
+          $stmt2->bind_param("ii", $dish_id, $aid);
+          $stmt2->execute();
+        }
+        $stmt2->close();
+      }
+
+      $conn->commit();
+      $success = "Dish added successfully!";
+      $name = $desc = $price = '';
+      $attrs = [];
+      $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    } catch (Throwable $e) {
+      $conn->rollback();
+      $errors[] = "Database error. Please try again.";
+    }
+  } else {
+    $name  = $raw_name;
+    $price = $raw_price;
+    $desc  = $raw_desc;
+  }
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Add Dish (Validation)</title>
+  <title>Add Dish (Clean & Insert)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding: 1rem; }
@@ -50,7 +109,7 @@ if (isset($_POST['submit'])) {
     input, textarea, select, button { padding: .6rem; font-size: 1rem; }
     button { cursor: pointer; }
     .errors { border: 1px solid #e00; background: #fee; padding: .75rem; margin-bottom: 1rem; }
-    .notice { border: 1px solid #0a0; background: #efe; padding: .75rem; margin-bottom: 1rem; }
+    .success { border: 1px solid #0a0; background: #efe; padding: .75rem; margin-bottom: 1rem; }
   </style>
 </head>
 <body>
@@ -64,11 +123,12 @@ if (isset($_POST['submit'])) {
     </div>
   <?php endif; ?>
 
-  <?php if ($validated_notice): ?>
-    <div class="notice"><?=htmlspecialchars($validated_notice, ENT_QUOTES)?></div>
+  <?php if ($success): ?>
+    <div class="success"><?=htmlspecialchars($success, ENT_QUOTES)?></div>
   <?php endif; ?>
 
   <form action="private.php" method="POST" novalidate>
+    <input type="hidden" name="csrf" value="<?=htmlspecialchars($_SESSION['csrf'], ENT_QUOTES)?>">
     <label>Dish Name</label>
     <input type="text" name="dish_name" maxlength="100" required value="<?=htmlspecialchars($name, ENT_QUOTES)?>">
     <label>Price ($)</label>
@@ -90,7 +150,7 @@ if (isset($_POST['submit'])) {
         }
       ?>
     </select>
-    <button type="submit" name="submit">Validate</button>
+    <button type="submit" name="submit">Add Dish</button>
   </form>
 </body>
 </html>
