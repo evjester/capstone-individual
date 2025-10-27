@@ -2,7 +2,7 @@
 $DB_HOST = 'db.luddy.indiana.edu';
 $DB_NAME = 'i494f25_evjester';
 $DB_USER = 'i494f25_evjester';
-$DB_PASS = 'neddy3344plumy';
+$DB_PASS = 'neddy3344plumy'; 
 
 try {
   $pdo = new PDO(
