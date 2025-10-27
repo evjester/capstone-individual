@@ -1,77 +1,76 @@
 -- build.sql — Jesters menu
 USE i494f25_evjester;
 
-SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS menu_item_attribute;
-DROP TABLE IF EXISTS attributes;
-DROP TABLE IF EXISTS menu_items;
-DROP TABLE IF EXISTS locations;
-SET FOREIGN_KEY_CHECKS=1;
+-- Drop tables if they exist (for clean rebuild)
+DROP TABLE IF EXISTS ItemAttributes;
+DROP TABLE IF EXISTS MenuItems;
+DROP TABLE IF EXISTS Attributes;
+DROP TABLE IF EXISTS Locations;
 
--- Locations (≥2)
-CREATE TABLE locations (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(120) NOT NULL,
-  address VARCHAR(200),
-  city VARCHAR(100),
-  state CHAR(2),
-  zip VARCHAR(10),
-  phone VARCHAR(20)
-) ENGINE=InnoDB;
+-- Create Locations table
+CREATE TABLE Locations (
+    location_id INT PRIMARY KEY AUTO_INCREMENT,
+    location_name VARCHAR(100) NOT NULL,
+    location_address VARCHAR(255)
+);
 
--- Menu items (≥8)
-CREATE TABLE menu_items (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(120) NOT NULL,
-  description TEXT,
-  price DECIMAL(7,2) NOT NULL CHECK (price >= 0),
-  is_active TINYINT(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB;
+-- Create MenuItems table
+CREATE TABLE MenuItems (
+    item_id INT PRIMARY KEY AUTO_INCREMENT,
+    item_name VARCHAR(100) NOT NULL,
+    item_price DECIMAL(10, 2) NOT NULL,
+    item_description TEXT,
+    location_id INT,
+    FOREIGN KEY (location_id) REFERENCES Locations(location_id)
+);
 
--- Attributes (tags)
-CREATE TABLE attributes (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(60) NOT NULL UNIQUE
-) ENGINE=InnoDB;
+-- Create Attributes table
+CREATE TABLE Attributes (
+    attribute_id INT PRIMARY KEY AUTO_INCREMENT,
+    attribute_name VARCHAR(50) NOT NULL
+);
 
--- Many-to-many: items ↔ attributes
-CREATE TABLE menu_item_attribute (
-  menu_item_id INT NOT NULL,
-  attribute_id INT NOT NULL,
-  PRIMARY KEY (menu_item_id, attribute_id),
-  CONSTRAINT fk_mia_item FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE,
-  CONSTRAINT fk_mia_attr FOREIGN KEY (attribute_id) REFERENCES attributes(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+-- Create ItemAttributes junction table
+CREATE TABLE ItemAttributes (
+    item_id INT,
+    attribute_id INT,
+    PRIMARY KEY (item_id, attribute_id),
+    FOREIGN KEY (item_id) REFERENCES MenuItems(item_id) ON DELETE CASCADE,
+    FOREIGN KEY (attribute_id) REFERENCES Attributes(attribute_id) ON DELETE CASCADE
+);
 
--- ===== Seed =====
--- 2 locations
-INSERT INTO locations (name, address, city, state, zip, phone) VALUES
-('Jesters — Downtown', '12345 Cute Avenue', 'Bloomington', 'IN', '47401', '(812) 555-5555'),
-('Jesters — East',     '67890 Goat Boulevard', 'Bloomington', 'IN', '47408', '(812) 555-5556');
+-- Insert sample locations
+INSERT INTO Locations (location_name, location_address) VALUES
+('Downtown Branch', '123 Main St, Bloomington, IN'),
+('Campus Branch', '456 University Ave, Bloomington, IN');
 
--- Attributes (match the menu style)
-INSERT INTO attributes (name) VALUES
-('Vegan'), ('Vegetarian'), ('Pescatarian');
+-- Insert sample attributes
+INSERT INTO Attributes (attribute_name) VALUES
+('Vegetarian'),
+('Vegan'),
+('Gluten-Free'),
+('Spicy'),
+('Dairy-Free'),
+('Nut-Free');
 
--- 8 menu items (first 4 mirror the PDF vibe)
-INSERT INTO menu_items (name, description, price) VALUES
-('Fried Mozzarella Sticks', 'Eight mozzarella sticks with marinara.', 8.99),
-('Caesar Salad',            'Romaine, parmesan, croutons, anchovy dressing.', 12.99),
-('Chicken Strips',          'Four crispy chicken strips with house dip.', 11.99),
-('Pumpkin Panna Cotta',     'Creamy pumpkin custard with fall spices.', 11.99),
-('Veggie Burger',           'Grilled veggie patty, lettuce, tomato, toasted bun.', 12.49),
-('Chili-Lime Tofu Bowl',    'Tofu, rice, roasted veggies, chili-lime sauce.', 10.99),
-('Tomato Basil Soup',       'Slow-simmered tomatoes, basil, cream.', 6.99),
-('Grilled Salmon Plate',    'Herbed salmon with lemon and greens.', 16.99);
+-- Insert sample menu items
+INSERT INTO MenuItems (item_name, item_price, item_description, location_id) VALUES
+('Classic Burger', 12.99, 'Juicy beef patty with lettuce, tomato, and special sauce', 1),
+('Veggie Wrap', 9.99, 'Fresh vegetables wrapped in a whole wheat tortilla', 1),
+('Margherita Pizza', 14.99, 'Traditional pizza with fresh mozzarella and basil', 1),
+('Chicken Tikka Masala', 15.99, 'Spicy Indian curry with tender chicken pieces', 1),
+('Caesar Salad', 8.99, 'Crisp romaine lettuce with Caesar dressing and croutons', 2),
+('Pasta Primavera', 13.99, 'Fresh seasonal vegetables tossed with pasta', 2),
+('Fish Tacos', 11.99, 'Grilled fish with cabbage slaw in corn tortillas', 2),
+('Chocolate Lava Cake', 7.99, 'Warm chocolate cake with molten center', 2);
 
--- Map items to attributes
--- (Note: keeping tags consistent with earlier example)
-INSERT INTO menu_item_attribute
-SELECT mi.id, a.id FROM menu_items mi JOIN attributes a
-ON (mi.name='Fried Mozzarella Sticks' AND a.name IN ('Vegan','Vegetarian'))
-   OR (mi.name='Caesar Salad' AND a.name IN ('Pescatarian'))
-   OR (mi.name='Pumpkin Panna Cotta' AND a.name IN ('Vegetarian'))
-   OR (mi.name='Veggie Burger' AND a.name IN ('Vegetarian'))
-   OR (mi.name='Chili-Lime Tofu Bowl' AND a.name IN ('Vegan'))
-   OR (mi.name='Tomato Basil Soup' AND a.name IN ('Vegetarian'))
-   OR (mi.name='Grilled Salmon Plate' AND a.name IN ('Pescatarian'));
+-- Link menu items to attributes
+INSERT INTO ItemAttributes (item_id, attribute_id) VALUES
+(2, 1), -- Veggie Wrap - Vegetarian
+(2, 2), -- Veggie Wrap - Vegan
+(4, 4), -- Chicken Tikka Masala - Spicy
+(5, 1), -- Caesar Salad - Vegetarian
+(6, 1), -- Pasta Primavera - Vegetarian
+(6, 2), -- Pasta Primavera - Vegan
+(7, 3), -- Fish Tacos - Gluten-Free
+(8, 1); -- Chocolate Lava Cake - Vegetarian

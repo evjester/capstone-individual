@@ -1,67 +1,78 @@
 <?php
-require __DIR__ . '/includes/db.php';
+include 'includes/db.php';
 
-/* Page state for header include */
-$active = 'public';
-$page_title = 'Jesters — Menu';
+// Query to get menu items with their attributes
+$query = "SELECT DISTINCT m.item_id, m.item_name, m.item_price, m.item_description, 
+          GROUP_CONCAT(a.attribute_name SEPARATOR ', ') as attributes
+          FROM MenuItems m
+          LEFT JOIN ItemAttributes ia ON m.item_id = ia.item_id
+          LEFT JOIN Attributes a ON ia.attribute_id = a.attribute_id
+          GROUP BY m.item_id, m.item_name, m.item_price, m.item_description
+          ORDER BY m.item_id";
 
-/* Locations (optional listing under the page heading) */
-$locations = $pdo->query("
-  SELECT name, address, city, state, zip, phone
-  FROM locations
-  ORDER BY id ASC
-")->fetchAll();
+$stmt = $pdo->query($query);
+$menu_items = $stmt->fetchAll();
 
-/* Items + comma-separated attributes */
-$items = $pdo->query("
-  SELECT
-    mi.id, mi.name, mi.price, mi.description,
-    COALESCE(GROUP_CONCAT(DISTINCT a.name ORDER BY a.name SEPARATOR ', '), '') AS attributes
-  FROM menu_items mi
-  LEFT JOIN menu_item_attribute mia ON mi.id = mia.menu_item_id
-  LEFT JOIN attributes a ON a.id = mia.attribute_id
-  WHERE mi.is_active = 1
-  GROUP BY mi.id, mi.name, mi.price, mi.description
-  ORDER BY mi.name ASC
-")->fetchAll();
-
-/* Bring in the header (opens <html>, <body>, and <main>) */
-include __DIR__ . '/includes/header.php';
+include 'includes/header.php';
 ?>
 
-<h1 class="mb-3">Jesters</h1>
-
-<?php if (!empty($locations)): ?>
-  <div class="locs mb-4">
-    <?php foreach ($locations as $L): ?>
-      <div class="loc p-3 border rounded-3">
-        <strong><?= htmlspecialchars($L['name']) ?></strong>
-        <div><?= htmlspecialchars($L['address']) ?>, <?= htmlspecialchars($L['city']) ?>, <?= htmlspecialchars($L['state']) ?> <?= htmlspecialchars($L['zip']) ?></div>
-        <?php if (!empty($L['phone'])): ?><div>P: <?= htmlspecialchars($L['phone']) ?></div><?php endif; ?>
-      </div>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
-
-<div class="menu">
-  <?php foreach ($items as $it): ?>
-    <div class="item pb-3 mb-3 border-bottom">
-      <div class="headline d-grid" style="grid-template-columns:1fr max-content;gap:8px;align-items:baseline;">
-        <div>
-          <span class="name fw-bold"><?= htmlspecialchars($it['name']) ?></span>
-          <?php if (!empty($it['attributes'])): ?>
-            <span class="tags text-muted ms-2"><?= htmlspecialchars($it['attributes']) ?></span>
-          <?php endif; ?>
+<div class="container mt-5">
+    <h2 class="text-center mb-4">Our Menu</h2>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Dish Name</th>
+                            <th>Price</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        if (count($menu_items) > 0) {
+                            foreach($menu_items as $row) {
+                                echo "<tr>";
+                                echo "<td>" . htmlspecialchars($row['item_name']) . "</td>";
+                                echo "<td>$" . number_format($row['item_price'], 2) . "</td>";
+                                echo "<td>" . htmlspecialchars($row['attributes'] ?? 'N/A') . "</td>";
+                                echo "<td>" . htmlspecialchars($row['item_description']) . "</td>";
+                                echo "</tr>";
+                            }
+                        } else {
+                            echo "<tr><td colspan='4' class='text-center'>No menu items available</td></tr>";
+                        }
+                        ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
-        <div class="price fw-bold">$<?= number_format((float)$it['price'], 2) ?></div>
-      </div>
-      <?php if (!empty($it['description'])): ?>
-        <div class="desc text-muted mt-1"><?= htmlspecialchars($it['description']) ?></div>
-      <?php endif; ?>
     </div>
-  <?php endforeach; ?>
+
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3>Food Gallery</h3>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <img src="img/food1.jpg" class="img-fluid" alt="Food 1">
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <img src="img/food2.jpg" class="img-fluid" alt="Food 2">
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <img src="img/food3.jpg" class="img-fluid" alt="Food 3">
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <img src="img/food4.jpg" class="img-fluid" alt="Food 4">
+        </div>
+    </div>
 </div>
 
 <?php
-/* Close out the page with the footer (closes </main>, scripts, </body></html>) */
-include __DIR__ . '/includes/footer.php';
+include 'includes/footer.php';
+?>
