@@ -59,16 +59,16 @@ include 'includes/header.php';
     </div>
     <div class="row mt-3">
         <div class="col-md-3 col-sm-6 mb-3">
-            <img src="img/food1.jpg" class="img-fluid" alt="Food 1">
+            <img src="img/burgar.jpg" class="img-fluid" alt="Food 1">
         </div>
         <div class="col-md-3 col-sm-6 mb-3">
-            <img src="img/food2.jpg" class="img-fluid" alt="Food 2">
+            <img src="img/dessert.jpg" class="img-fluid" alt="Food 2">
         </div>
         <div class="col-md-3 col-sm-6 mb-3">
-            <img src="img/food3.jpg" class="img-fluid" alt="Food 3">
+            <img src="img/pizza.jpg" class="img-fluid" alt="Food 3">
         </div>
         <div class="col-md-3 col-sm-6 mb-3">
-            <img src="img/food4.jpg" class="img-fluid" alt="Food 4">
+            <img src="img/salad.jpg" class="img-fluid" alt="Food 4">
         </div>
     </div>
 </div>
