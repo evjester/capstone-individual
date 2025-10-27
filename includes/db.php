@@ -1,5 +1,4 @@
 <?php
-// includes/db.php
 $DB_HOST = 'db.luddy.indiana.edu';
 $DB_NAME = 'i494f25_evjester';
 $DB_USER = 'i494f25_evjester';
@@ -16,7 +15,5 @@ try {
     ]
   );
 } catch (PDOException $e) {
-  http_response_code(500);
-  echo "Database connection failed.";
-  exit;
+  exit("Database connection failed: " . htmlspecialchars($e->getMessage()));
 }
