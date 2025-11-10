@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 $errors = [];
 $success = null;
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+$field_errors = [];
 
 function clean_string($s){
   $s = trim($s);
@@ -72,13 +73,13 @@ if (isset($_POST['submit'])) {
   $price_chk = trim($raw_price);
   $desc_chk  = trim($raw_desc);
 
-  if ($name_chk === '') $errors[] = "Dish name is required.";
-  if ($price_chk === '') $errors[] = "Price is required.";
-  if ($desc_chk === '') $errors[] = "Description is required.";
-  if ($name_chk !== '' && mb_strlen($name_chk) > 100) $errors[] = "Dish name must be ≤ 100 characters.";
-  if ($desc_chk !== '' && mb_strlen($desc_chk) > 1000) $errors[] = "Description must be ≤ 1000 characters.";
-  if ($price_chk !== '' && !valid_money($price_chk)) $errors[] = "Price must be a number with up to 2 decimals.";
-  if ($price_chk !== '' && (float)$price_chk < 0) $errors[] = "Price cannot be negative.";
+  if ($name_chk === '') { $errors[] = "Dish name is required."; $field_errors['name'] = true; }
+  if ($price_chk === '') { $errors[] = "Price is required."; $field_errors['price'] = true; }
+  if ($desc_chk === '') { $errors[] = "Description is required."; $field_errors['description'] = true; }
+  if ($name_chk !== '' && mb_strlen($name_chk) > 100) { $errors[] = "Dish name must be ≤ 100 characters."; $field_errors['name'] = true; }
+  if ($desc_chk !== '' && mb_strlen($desc_chk) > 1000) { $errors[] = "Description must be ≤ 1000 characters."; $field_errors['description'] = true; }
+  if ($price_chk !== '' && !valid_money($price_chk)) { $errors[] = "Price must be a number with up to 2 decimals."; $field_errors['price'] = true; }
+  if ($price_chk !== '' && (float)$price_chk <= 0) { $errors[] = "Price must be greater than zero."; $field_errors['price'] = true; }
 
   $attrs = [];
   if (is_array($raw_attrs)) {
@@ -151,17 +152,32 @@ require __DIR__ . '/includes/header.php';
 
     <div class="mb-3">
       <label class="form-label">Dish Name</label>
-      <input type="text" class="form-control" name="dish_name" maxlength="100" required value="<?= htmlspecialchars($name,ENT_QUOTES) ?>">
+      <input type="text"
+             class="form-control <?= isset($field_errors['name']) ? 'is-invalid' : '' ?>"
+             name="dish_name"
+             maxlength="100"
+             required
+             value="<?= htmlspecialchars($name,ENT_QUOTES) ?>">
     </div>
 
     <div class="mb-3">
       <label class="form-label">Price ($)</label>
-      <input type="number" class="form-control" name="dish_price" step="0.01" min="0" max="10000" required value="<?= htmlspecialchars($price,ENT_QUOTES) ?>">
+      <input type="number"
+             class="form-control <?= isset($field_errors['price']) ? 'is-invalid' : '' ?>"
+             name="dish_price"
+             step="0.01"
+             min="0.01"
+             max="10000"
+             required
+             value="<?= htmlspecialchars($price,ENT_QUOTES) ?>">
     </div>
 
     <div class="mb-3">
       <label class="form-label">Description</label>
-      <textarea class="form-control" name="dish_description" maxlength="1000" required><?= htmlspecialchars($desc,ENT_QUOTES) ?></textarea>
+      <textarea class="form-control <?= isset($field_errors['description']) ? 'is-invalid' : '' ?>"
+                name="dish_description"
+                maxlength="1000"
+                required><?= htmlspecialchars($desc,ENT_QUOTES) ?></textarea>
     </div>
 
     <div class="mb-3">
