@@ -30,6 +30,7 @@ require __DIR__ . '/includes/header.php';
             <th>Price</th>
             <th>Attributes</th>
             <th>Description</th>
+            <th>Edit</th>
           </tr>
         </thead>
         <tbody>
@@ -39,6 +40,7 @@ require __DIR__ . '/includes/header.php';
             <td>$<?=number_format((float)$it['price'],2)?></td>
             <td><?=htmlspecialchars($it['attributes'],ENT_QUOTES)?></td>
             <td><?=htmlspecialchars($it['description'],ENT_QUOTES)?></td>
+            <td><a href="edit.php?id=<?=$it['id']?>" class="btn btn-sm btn-primary">Edit</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
