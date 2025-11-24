@@ -31,6 +31,7 @@ require __DIR__ . '/includes/header.php';
             <th>Attributes</th>
             <th>Description</th>
             <th>Edit</th>
+            <th>Delete</th>
           </tr>
         </thead>
         <tbody>
@@ -41,6 +42,7 @@ require __DIR__ . '/includes/header.php';
             <td><?=htmlspecialchars($it['attributes'],ENT_QUOTES)?></td>
             <td><?=htmlspecialchars($it['description'],ENT_QUOTES)?></td>
             <td><a href="edit.php?id=<?=$it['id']?>" class="btn btn-sm btn-primary">Edit</a></td>
+            <td><a href="delete.php?id=<?=$it['id']?>" class="btn btn-sm btn-danger">Delete</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
